@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A/S Report</title>
+  <style>
+    :root{
+      --line:#333;
+      --gray:#d9d9d9;
+      --light:#f4f4f4;
+      --ok:#1e88e5;
+      --bad:#e53935;
+    }
+    body { font-family: sans-serif; background:#e0e0e0; padding:20px; margin:0; }
+
+    /* ✅ 폭만 더 넓게(210mm → 240mm) */
+    .page { width:240mm; min-height:297mm; padding:12mm; margin:0 auto; background:#fff; box-sizing:border-box; }
+
+    .top-title{ text-align:center; font-size:34px; font-weight:800; letter-spacing:1px; margin:0 0 12px; }
+
+    table{ width:100%; border-collapse:collapse; border:2px solid var(--line); }
+    th, td{ border:1px solid var(--line); padding:7px 8px; font-size:14px; vertical-align:middle; }
+    th{ background:var(--gray); text-align:center; width:18%; }
+    td{ width:32%; }
+
+    .section-title{
+      margin-top:10px;
+      background:var(--gray);
+      border:2px solid var(--line);
+      border-bottom:none;
+      font-weight:800;
+      text-align:center;
+      padding:6px 0;
+      letter-spacing:0.5px;
+    }
+
+    input[type="text"], input[type="date"], input[type="number"], textarea{
+      width:98%;
+      border:none;
+      outline:none;
+      font-size:14px;
+      background:transparent;
+      box-sizing:border-box;
+    }
+    textarea{ resize:none; height:54px; }
+
+    .req{ color:#d32f2f; font-weight:800; margin-left:4px; }
+    .hint{ font-size:12px; color:#555; margin-top:4px; }
+
+    /* 체크리스트 */
+    .check-wrap{ border:2px solid var(--line); border-top:none; padding:8px 10px; }
+    .check-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:6px 20px; }
+    .check-item{
+      display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px dashed #bbb; padding:6px 2px; gap:10px; min-height:34px;
+    }
+    .check-left{ display:flex; align-items:center; gap:8px; flex:1; min-width:0; }
+    .label{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .choice{ display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+    .pill{
+      display:flex; align-items:center; gap:6px;
+      border:1px solid #bbb; padding:4px 8px; border-radius:14px; background:#fff;
+      user-select:none;
+    }
+    .pill.ok{ border-color: color-mix(in srgb, var(--ok) 40%, #bbb); }
+    .pill.bad{ border-color: color-mix(in srgb, var(--bad) 40%, #bbb); }
+    .pill .t-ok{ color:var(--ok); font-weight:700; }
+    .pill .t-bad{ color:var(--bad); font-weight:700; }
+
+    /* 주요 작업 */
+    .work-wrap{ border:2px solid var(--line); border-top:none; padding:0; }
+    .work-table{ width:100%; border-collapse:collapse; }
+    .work-table td{ border:1px solid var(--line); padding:8px; }
+    .work-col-title{ width:18%; background:var(--light); font-weight:800; text-align:center; }
+    .work-cols{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    .work-box{ border:1px solid #bbb; padding:8px; border-radius:6px; }
+    .work-box h4{ margin:0 0 6px; font-size:13px; font-weight:800; text-align:center; background:#f0f0f0; padding:4px; border-radius:4px; }
+
+    /* ✅ 필터/오일 체크박스: 가로 1줄 */
+    .chk-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+      flex-wrap:nowrap;
+    }
+    .chk-inline{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      font-size:13px;
+      white-space:nowrap;
+      padding:4px 0;
+    }
+    .chk-inline input{ transform: translateY(0.5px); }
+
+    /* 사진 */
+    .photo-grid{
+      border:2px solid var(--line); border-top:none; padding:10px;
+      display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px;
+    }
+    .photo-slot{
+      border:1px dashed #bbb; min-height:140px;
+      display:flex; flex-direction:column; justify-content:center; align-items:center;
+      padding:6px; gap:6px;
+    }
+    .photo-preview{ max-width:100%; max-height:95px; display:none; border:1px solid #ddd; }
+    .btn-camera-small{
+      background:#ff9800; padding:6px 10px; border:none; color:#fff;
+      border-radius:4px; cursor:pointer; font-size:12px; width:100%;
+    }
+
+    /* 서명 */
+    .sign-area{ display:flex; border:2px solid var(--line); border-top:none; height:140px; }
+    .sign-box{ flex:1; border-right:1px solid var(--line); position:relative; display:flex; flex-direction:column; }
+    .sign-box:last-child{ border-right:none; }
+    .sign-header{ background:#eee; text-align:center; padding:5px; font-weight:800; border-bottom:1px solid var(--line); }
+    canvas{ width:100%; flex:1; cursor:crosshair; }
+    .btn-clear{
+      position:absolute; top:34px; right:6px;
+      background:gray; color:#fff; border:none;
+      padding:2px 8px; cursor:pointer; border-radius:4px; font-size:12px;
+    }
+
+    /* 하단 버튼 */
+    .btn-group{ position:fixed; bottom:20px; right:20px; display:flex; gap:10px; z-index:999; }
+    button.big{
+      padding:14px 22px; border-radius:30px; border:none; font-weight:800;
+      color:#fff; cursor:pointer; box-shadow:0 5px 10px rgba(0,0,0,0.3);
+    }
+    .btn-save{ background:#28a745; }
+    .btn-print{ background:#007bff; }
+
+    @media (max-width:900px){
+      .page{ width:100%; min-height:auto; padding:12px; }
+      .photo-grid{ grid-template-columns: 1fr 1fr; }
+      .check-grid{ grid-template-columns:1fr; }
+      .chk-row{ flex-wrap:wrap; } /* 모바일에서는 자동 줄바꿈 허용 */
+    }
+    @media print{
+      body{ padding:0; background:#fff; }
+      .btn-group, .btn-clear, .btn-camera-small{ display:none; }
+      .page{ width:100%; padding:0; margin:0; box-shadow:none; border:none; }
+      input, textarea{ border:none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <div class="top-title">A/S Report</div>
+
+    <!-- 고객 및 제품 정보 -->
+    <div class="section-title">고객 및 제품 정보</div>
+    <table>
+      <tr>
+        <th>업체명<span class="req">*</span></th>
+        <td><input type="text" id="company" placeholder="예: (주)OO산업 (필수)"></td>
+        <th>연락처</th>
+        <td><input type="text" id="contact" placeholder="010-0000-0000"></td>
+      </tr>
+      <tr>
+        <th>주소</th>
+        <td colspan="3"><input type="text" id="addr" placeholder="예: 광주광역시 광산구 하남산단6번로 57-1"></td>
+      </tr>
+      <tr>
+        <th>설치 모델</th>
+        <td><input type="text" id="model" placeholder="예: JIS7-8"></td>
+        <th>설치일</th>
+        <td><input type="date" id="installDate"></td>
+      </tr>
+      <tr>
+        <th>제품번호(ID)</th>
+        <td><input type="text" id="productId" placeholder="예: 198"></td>
+        <th>작업일</th>
+        <td><input type="date" id="workDate"></td>
+      </tr>
+    </table>
+    <div class="hint">* 표시 항목은 “서버 저장” 시 필수입니다.</div>
+
+    <!-- 점검 내용 -->
+    <div class="section-title">점검 내용</div>
+    <table>
+      <tr>
+        <th>누적 가동 시간(h)</th>
+        <td><input type="number" id="runH" placeholder="예: 5881"></td>
+        <th>예방정비 기준(h)</th>
+        <td><input type="number" id="pmH" placeholder="예: 6500"></td>
+      </tr>
+      <tr>
+        <th>누적 사용 전력(kWh)</th>
+        <td><input type="number" id="kwh" placeholder="예: 64425"></td>
+        <th>이상 소음</th>
+        <td><input type="text" id="noise" placeholder="예: X / O (내용)"></td>
+      </tr>
+      <!-- ✅ 오일 / 기타 항목 삭제 -->
+    </table>
+
+    <!-- 16개 점검 항목 -->
+    <div class="section-title">체크리스트 (정상 / 불량)</div>
+    <div class="check-wrap">
+      <div class="check-grid" id="checkGrid"></div>
+    </div>
+
+    <!-- 주요 작업 내용 -->
+    <div class="section-title">주요 작업 내용</div>
+    <div class="work-wrap">
+      <table class="work-table">
+        <tr>
+          <td class="work-col-title">소모품 교환</td>
+          <td>
+            <div class="work-cols">
+              <div class="work-box">
+                <h4>필터/오일</h4>
+
+                <!-- ✅ 가로 한줄 -->
+                <div class="chk-row">
+                  <label class="chk-inline"><input type="checkbox" id="w_inletFilter"><span>흡입 필터</span></label>
+                  <label class="chk-inline"><input type="checkbox" id="w_oilFilter"><span>오일 필터</span></label>
+                  <label class="chk-inline"><input type="checkbox" id="w_separator"><span>세퍼레이터</span></label>
+                  <label class="chk-inline"><input type="checkbox" id="w_oilRefill"><span>오일 리필</span></label>
+                </div>
+
+              </div>
+              <!-- "클리닝/점검" UI 삭제 유지 -->
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="work-col-title">기타 상세 작업 내용</td>
+          <td>
+            <textarea id="workMemo" placeholder="예: 오일량 부족으로 추가 주입, 소모품 주기 안내 등"></textarea>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- 사진 -->
+    <div class="section-title">사진</div>
+    <div class="photo-grid">
+      <div class="photo-slot">
+        <button class="btn-camera-small" onclick="triggerCamera(1)">사진 1 촬영/추가</button>
+        <img id="preview1" class="photo-preview" />
+        <input type="file" id="file1" accept="image/*" capture="environment" style="display:none" onchange="handleFile(this,1)" />
+      </div>
+      <div class="photo-slot">
+        <button class="btn-camera-small" onclick="triggerCamera(2)">사진 2 촬영/추가</button>
+        <img id="preview2" class="photo-preview" />
+        <input type="file" id="file2" accept="image/*" capture="environment" style="display:none" onchange="handleFile(this,2)" />
+      </div>
+      <div class="photo-slot">
+        <button class="btn-camera-small" onclick="triggerCamera(3)">사진 3 촬영/추가</button>
+        <img id="preview3" class="photo-preview" />
+        <input type="file" id="file3" accept="image/*" capture="environment" style="display:none" onchange="handleFile(this,3)" />
+      </div>
+      <div class="photo-slot">
+        <button class="btn-camera-small" onclick="triggerCamera(4)">사진 4 촬영/추가</button>
+        <img id="preview4" class="photo-preview" />
+        <input type="file" id="file4" accept="image/*" capture="environment" style="display:none" onchange="handleFile(this,4)" />
+      </div>
+    </div>
+
+    <!-- 확인 사항 + 서명 -->
+    <div class="section-title">확인 사항</div>
+    <table>
+      <tr>
+        <th>작업자</th>
+        <td><input type="text" id="engineer" placeholder="예: 김OO"></td>
+        <th>고객사 담당자</th>
+        <td><input type="text" id="customerManager" placeholder="예: 박OO"></td>
+      </tr>
+    </table>
+
+    <div class="sign-area">
+      <div class="sign-box">
+        <div class="sign-header">작업자 서명</div>
+        <button class="btn-clear" onclick="clearCanvas('c1')">지우기</button>
+        <canvas id="c1"></canvas>
+      </div>
+      <div class="sign-box">
+        <div class="sign-header">고객사 담당자 서명</div>
+        <button class="btn-clear" onclick="clearCanvas('c2')">지우기</button>
+        <canvas id="c2"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-group">
+    <button class="big btn-save" onclick="saveData()">① 서버 저장</button>
+    <button class="big btn-print" onclick="window.print()">② PDF 인쇄</button>
+  </div>
+
+  <script>
+    // ★★★ 본인 Apps Script 웹앱 /exec 주소로 교체 ★★★
+    const scriptURL = "https://script.google.com/macros/s/AKfycbzy7iNmJ9HZkJwG0cX4rze1Xa9GoJU3zcsy9__Mbkwughtz_00yrDwg_2lOmaHSF6dx5A/exec";
+
+    const checkItems = [
+      "오일량","오일누유","인버터 휀 쿨러","사이드 글라스",
+      "콤프 룸 내부온도","쿨러 작동","쿨러 온도","쿨러 상태",
+      "탱크 압력게이지","탱크 안전변","탱크 드레인밸브 응축수","드라이어 게이지",
+      "드라이어 쿨러 작동","드라이어 인 아웃 온도","드라이어 트랩 작동","드라이어 쿨러"
+    ];
+
+    (function renderChecklist(){
+      const grid = document.getElementById("checkGrid");
+      grid.innerHTML = "";
+      checkItems.forEach((txt, idx) => {
+        const n = idx + 1; // name 고유값용(표시는 안함)
+        const row = document.createElement("div");
+        row.className = "check-item";
+        row.innerHTML = `
+          <div class="check-left">
+            <div class="label">${txt}</div>
+          </div>
+          <div class="choice" role="group" aria-label="${txt}">
+            <label class="pill ok">
+              <input type="radio" name="chk_${n}" value="정상" />
+              <span class="t-ok">정상</span>
+            </label>
+            <label class="pill bad">
+              <input type="radio" name="chk_${n}" value="불량" />
+              <span class="t-bad">불량</span>
+            </label>
+          </div>
+        `;
+        grid.appendChild(row);
+      });
+    })();
+
+    // 작업일 기본값(오늘)
+    (function setToday(){
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const dd = String(d.getDate()).padStart(2,'0');
+      document.getElementById('workDate').value = `${yyyy}-${mm}-${dd}`;
+    })();
+
+    // 사진 base64
+    let images = { 1:"", 2:"", 3:"", 4:"" };
+    function triggerCamera(num){ document.getElementById('file'+num).click(); }
+    function handleFile(input, num){
+      if (input.files && input.files[0]){
+        const reader = new FileReader();
+        reader.onload = function(e){
+          const img = document.getElementById('preview'+num);
+          img.src = e.target.result;
+          img.style.display = 'block';
+          images[num] = (e.target.result.split(',')[1] || "");
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    // 서명 캔버스
+    function initSign(id){
+      const c = document.getElementById(id);
+      const ctx = c.getContext('2d');
+      let draw = false;
+
+      function resize(){
+        c.width = c.parentElement.clientWidth;
+        c.height = 95;
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#000";
+      }
+      window.addEventListener('resize', resize);
+      setTimeout(resize, 50);
+
+      function getPos(e){
+        const r = c.getBoundingClientRect();
+        const cx = e.clientX ?? (e.touches && e.touches[0] && e.touches[0].clientX);
+        const cy = e.clientY ?? (e.touches && e.touches[0] && e.touches[0].clientY);
+        return { x: cx - r.left, y: cy - r.top };
+      }
+
+      c.addEventListener('mousedown', (e)=>{ draw=true; ctx.beginPath(); const p=getPos(e); ctx.moveTo(p.x,p.y); });
+      c.addEventListener('mouseup', ()=>{ draw=false; });
+      c.addEventListener('mousemove', (e)=>{ if(draw){ const p=getPos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); }});
+
+      c.addEventListener('touchstart', (e)=>{ e.preventDefault(); draw=true; ctx.beginPath(); const p=getPos(e); ctx.moveTo(p.x,p.y); }, {passive:false});
+      c.addEventListener('touchend', ()=>{ draw=false; });
+      c.addEventListener('touchmove', (e)=>{ if(draw){ e.preventDefault(); const p=getPos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); }}, {passive:false});
+    }
+    initSign('c1'); initSign('c2');
+
+    function clearCanvas(id){
+      const c=document.getElementById(id);
+      c.getContext('2d').clearRect(0,0,c.width,c.height);
+    }
+
+    function getRadioValue(name){
+      const el = document.querySelector(`input[name="${name}"]:checked`);
+      return el ? el.value : "";
+    }
+
+    function focusAndFlash(el){
+      el.focus({preventScroll:false});
+      el.scrollIntoView({behavior:"smooth", block:"center"});
+      const old = el.style.backgroundColor;
+      el.style.backgroundColor = "#fff3cd";
+      setTimeout(()=> el.style.backgroundColor = old || "transparent", 900);
+    }
+
+    function saveData(){
+      const btn = document.querySelector('.btn-save');
+      btn.innerText = "업로드 중...";
+      btn.disabled = true;
+
+      // 필수: 업체명
+      const companyEl = document.getElementById('company');
+      const company = (companyEl.value || "").trim();
+      if(!company){
+        alert("업체명은 필수입니다. 업체명을 입력해주세요!");
+        btn.innerText="① 서버 저장";
+        btn.disabled=false;
+        focusAndFlash(companyEl);
+        return;
+      }
+
+      const sign1 = document.getElementById('c1').toDataURL('image/png');
+      const sign2 = document.getElementById('c2').toDataURL('image/png');
+
+      const checks = {};
+      for(let i=1;i<=checkItems.length;i++){
+        checks[i] = getRadioValue(`chk_${i}`);
+      }
+
+      const payload = {
+        company,
+        contact: document.getElementById('contact').value,
+        addr: document.getElementById('addr').value,
+        model: document.getElementById('model').value,
+        installDate: document.getElementById('installDate').value,
+        productId: document.getElementById('productId').value,
+        workDate: document.getElementById('workDate').value,
+
+        runH: document.getElementById('runH').value,
+        pmH: document.getElementById('pmH').value,
+        kwh: document.getElementById('kwh').value,
+        noise: document.getElementById('noise').value,
+
+        checkItems,
+        checks,
+
+        work: {
+          inletFilter: document.getElementById('w_inletFilter').checked,
+          oilFilter: document.getElementById('w_oilFilter').checked,
+          separator: document.getElementById('w_separator').checked,
+          oilRefill: document.getElementById('w_oilRefill').checked
+        },
+        workMemo: document.getElementById('workMemo').value,
+
+        image1: images[1],
+        image2: images[2],
+        image3: images[3],
+        image4: images[4],
+
+        engineer: document.getElementById('engineer').value,
+        customerManager: document.getElementById('customerManager').value,
+        signEngineer: (sign1.split(',')[1] || ""),
+        signCustomer: (sign2.split(',')[1] || "")
+      };
+
+      fetch(scriptURL, {
+        method:'POST',
+        mode:'no-cors',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      })
+      .then(()=>{
+        alert("✅ 저장 요청 완료! (시트/드라이브 확인)");
+        btn.innerText="① 서버 저장";
+        btn.disabled=false;
+      })
+      .catch((e)=>{
+        console.error(e);
+        alert("⚠️ 전송 실패 가능 (네트워크/권한 확인 필요)");
+        btn.innerText="① 서버 저장";
+        btn.disabled=false;
+      });
+    }
+  </script>
+</body>
+</html>
